@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="dark"/>
+<link rel="icon" href="data:,"/>
+<title>Luxury Racing Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{--gold:#d4af37;--gold2:#f5d76e;--bg:#0b0b10;--panel:#15151f;--panel2:#1c1c2a;--text:#f5f1e6;--muted:#a8a29a;--cyan:#22d3ee;--red:#ef4444;--green:#22c55e}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+button{font-family:inherit;cursor:pointer}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(11,11,16,.96);border-bottom:1px solid #2a2a35;display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.12em;font-size:13px;color:var(--gold)} .brand span{color:#fff}
+.balances{display:flex;gap:8px;flex-wrap:wrap}.pill{background:var(--panel2);border:1px solid #333;border-radius:999px;padding:7px 12px;font-size:14px}
+.iconbtn{background:#222231;border:1px solid #333;color:#fff;border-radius:999px;padding:8px 12px;min-height:38px}
+.screen{display:none;padding:18px 14px 90px;max-width:1100px;margin:0 auto}.screen.active{display:block}
+#canvasWrap{position:relative;width:100%;height:46vh;min-height:300px;background:radial-gradient(600px 300px at 50% 20%,#2a2410, #0b0b10 70%);border:1px solid #2e2a1a;border-radius:18px;overflow:hidden}
+#canvasWrap canvas{width:100%!important;height:100%!important;display:block}
+h1{font-size:42px;line-height:.95;margin:6px 0} h1 em{color:var(--gold);font-style:normal}
+.gold{color:var(--gold)} .muted{color:var(--muted);font-family:system-ui,sans-serif;font-size:14px;line-height:1.5}
+.btn{display:block;width:100%;text-align:left;background:linear-gradient(180deg,#1e1e2e,#14141f);border:1px solid #343442;color:#fff;border-radius:14px;padding:16px 16px;margin:10px 0;font-size:17px;min-height:56px}
+.btn b{color:var(--gold)} .btn small{display:block;color:var(--muted);font-family:system-ui;font-size:13px;margin-top:2px}
+.btn.primary{background:var(--gold);color:#111;border-color:var(--gold);text-align:center;font-weight:800;letter-spacing:.06em}
+.btn:active{transform:scale(.99)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.grid{grid-template-columns:1fr}h1{font-size:34px}}
+.card{background:var(--panel);border:1px solid #2c2c3a;border-radius:16px;padding:16px}
+.statrow{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;margin:8px 0;font-family:system-ui;font-size:13px}
+.bar{height:9px;background:#262633;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid #333;cursor:pointer}.swatch.sel{border-color:var(--gold)}
+input[type=text]{width:100%;padding:13px;border-radius:10px;border:1px solid #333;background:#0f0f16;color:#fff;font-size:16px}
+select{padding:12px;border-radius:10px;background:#0f0f16;color:#fff;border:1px solid #333;width:100%}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:60;display:none}
+#hud.on{display:block}
+.hudbox{position:absolute;background:rgba(0,0,0,.62);border:1px solid rgba(212,175,55,.5);border-radius:12px;padding:8px 12px;font-family:system-ui}
+#speedBox{right:12px;top:12px;text-align:right}#speedVal{font-size:30px;font-weight:900;color:#fff}
+#timerBox{left:12px;top:12px}#posBox{left:50%;transform:translateX(-50%);top:12px;font-weight:900;font-size:20px;color:var(--gold)}
+#progressWrap{left:50%;transform:translateX(-50%);bottom:118px;width:min(520px,86vw)}
+#centerMsg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:64px;font-weight:900;color:var(--gold);text-shadow:0 4px 30px #000;text-align:center}
+#penaltyMsg{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:rgba(120,0,0,.85);padding:14px 18px;border-radius:14px;font-family:system-ui;text-align:center;display:none}
+.controls{position:fixed;bottom:0;left:0;right:0;z-index:70;display:none;justify-content:space-between;padding:12px;pointer-events:none}
+.controls.on{display:flex}.controls>*{pointer-events:auto}
+.steer{display:flex;gap:10px;align-items:flex-end}.pedals{display:flex;gap:10px;align-items:flex-end}
+.cbtn{width:68px;height:68px;border-radius:50%;border:2px solid var(--gold);background:rgba(20,20,30,.85);color:#fff;font-size:24px}
+.cbtn.small{width:56px;height:56px;font-size:12px}.cbtn.big{width:88px;height:88px;background:rgba(212,175,55,.9);color:#111;font-weight:900;font-size:13px}
+.cbtn.nitro{border-color:var(--cyan);color:var(--cyan)}
+.cbtn:active,.cbtn.held{background:var(--gold);color:#111}
+#exitRace{position:fixed;top:64px;right:12px;z-index:71;display:none}
+.avatar{font-size:38px;width:64px;height:64px;border-radius:50%;background:#222;display:grid;place-items:center;border:2px solid #333;cursor:pointer}.avatar.sel{border-color:var(--gold)}
+.diffbtn.sel{outline:3px solid var(--gold)}
+.kbd{font-family:system-ui;font-size:12px;color:var(--muted);text-align:center;padding:8px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">LUXURY <span>RACING</span></div>
+  <div class="balances">
+    <span class="pill">🪙 <b id="coinsEl">0</b> Coins</span>
+    <span class="pill">💎 <b id="gemsEl">0</b> Gems</span>
+    <span class="pill" id="diffPill">Easy</span>
+    <button class="iconbtn" id="muteBtn" aria-label="Toggle sound">🔊 Sound</button>
+  </div>
+</div>
+
+<!-- SPLASH -->
+<script>/* early balance paint so header is correct even before Three.js loads */try{var _s=JSON.parse(localStorage.getItem('lrs_save_v1')||'{}');document.getElementById('coinsEl').textContent=(_s.coins!=null?_s.coins:20000).toLocaleString();document.getElementById('gemsEl').textContent=(_s.gems!=null?_s.gems:150).toLocaleString()}catch(e){document.getElementById('coinsEl').textContent='20,000';document.getElementById('gemsEl').textContent='150'}</script>
+<div id="canvasWrap" style="max-width:1100px;margin:14px auto 0;width:calc(100% - 28px)"></div>
+<section class="screen active" id="s-splash">
+  <p class="gold" style="letter-spacing:.25em;font-family:system-ui;font-size:12px;margin-top:18px">EST. 2026 • MONACO CIRCUIT</p>
+  <h1>LUXURY<br><em>RACING</em><br>SIMULATOR</h1>
+  <p class="muted">Five icons of speed. One gold circuit. Upgrade, customize and out-drive a ruthless AI rival — from a gentle Easy cruise to an Impossible duel worth 100,000 coins.</p>
+  <button class="btn primary" id="startBtn">▶ &nbsp; START ENGINE</button>
+  <p class="kbd">Desktop: W / ↑ accelerate • S / ↓ brake &amp; reverse • A D / ← → steer • Space = Nitro &nbsp;|&nbsp; Touch pedals appear in race</p>
+</section>
+
+<!-- CAR SELECT -->
+<section class="screen" id="s-select">
+  <h2 style="margin:4px 0">Choose Your Starting Car</h2>
+  <p class="muted">Drag / use arrows to browse. This car is yours free — the rest wait in the Buy shop.</p>
+  <div style="display:flex;gap:8px;align-items:center"><button class="iconbtn" id="prevCar">◀</button><div style="flex:1;text-align:center"><h2 id="selName" style="margin:2px"></h2><div class="muted" id="selTag"></div></div><button class="iconbtn" id="nextCar">▶</button></div>
+  <div id="selStats"></div>
+  <button class="btn primary" id="confirmCar">✓ &nbsp; SELECT THIS CAR — FREE</button>
+</section>
+
+<!-- MAIN MENU -->
+<section class="screen" id="s-menu">
+  <div style="display:flex;gap:12px;align-items:center"><div class="avatar" id="menuAvatar">🏎️</div><div><h2 id="menuName" style="margin:0">Racer</h2><div class="muted" id="menuCarLine"></div></div></div>
+  <button class="btn" data-go="race"><b>🏁 RACE</b><small>Race one AI rival on <span class="curDiff"></span> — win to earn coins &amp; gems</small></button>
+  <button class="btn" data-go="custom"><b>🎨 CUSTOMIZE</b><small>Body colour, rims, wheel colour &amp; window tint — live 3D preview</small></button>
+  <button class="btn" data-go="practice"><b>🛣️ PRACTICE</b><small>Free drive, obstacles &amp; ramps, no rival, no rewards</small></button>
+  <button class="btn" data-go="buy"><b>🛒 BUY</b><small>Buy more luxury cars with coins &amp; gems, switch between owned cars</small></button>
+  <button class="btn" data-go="garage"><b>🔧 GARAGE</b><small>Upgrade Speed, Engine, Headlights &amp; Tail Lights to level 28</small></button>
+  <button class="btn" data-go="level"><b>⚡ LEVEL</b><small>Easy • Medium • Hard • Impossible</small></button>
+  <button class="btn" data-go="profile"><b>👤 PROFILE</b><small>Name, avatar, wins &amp; losses by difficulty</small></button>
+</section>
+
+<!-- CUSTOMIZE -->
+<section class="screen" id="s-custom">
+  <button class="iconbtn back">← Menu</button><h2>Customize — <span class="curCar gold"></span></h2>
+  <h3>Body colour</h3><div style="display:flex;gap:10px;flex-wrap:wrap" id="bodyColors"></div>
+  <h3>Wheels / Rims</h3><div style="display:flex;gap:8px;flex-wrap:wrap" id="rimBtns"></div>
+  <h3>Wheel colour</h3><div style="display:flex;gap:10px;flex-wrap:wrap" id="wheelColors"></div>
+  <h3>Window tint</h3><input type="range" id="tintRange" min="0" max="90" value="35" style="width:100%"><p class="muted">Tint darkness: <b id="tintVal"></b>% — saved per car automatically. The showcase above updates live (open this screen from the menu — preview is the rotating car on the splash canvas; use Back then re-enter to see it on the menu showcase).</p>
+  <p class="muted">Tip: your chosen colours are applied to your car in every race.</p>
+</section>
+
+<!-- BUY -->
+<section class="screen" id="s-buy">
+  <button class="iconbtn back">← Menu</button><h2>Buy — Luxury Showroom</h2><p class="muted">Owned cars can be selected instantly. Locked cars show their price in coins or gems.</p>
+  <div class="shopgrid" id="shopGrid"></div>
+</section>
+
+<!-- GARAGE -->
+<section class="screen" id="s-garage">
+  <button class="iconbtn back">← Menu</button><h2>Garage — <span class="curCar gold"></span></h2>
+  <p class="muted">Each part: Level 1 → 28. Cost = base × 1.25<sup>level</sup>. Early levels cost coins; level 15+ cost gems. Speed &amp; Engine boost real performance; lights boost glow &amp; brightness in race.</p>
+  <div id="upgradeList"></div>
+</section>
+
+<!-- LEVEL -->
+<section class="screen" id="s-level">
+  <button class="iconbtn back">← Menu</button><h2>Level — Difficulty</h2><p class="muted">Difficulty changes AI top speed, nitro use and mistake rate — and the win reward.</p>
+  <div id="diffList"></div>
+</section>
+
+<!-- PROFILE -->
+<section class="screen" id="s-profile">
+  <button class="iconbtn back">← Menu</button><h2>Profile</h2>
+  <label class="muted">Player name</label><input type="text" id="nameInput" maxlength="20">
+  <h3>Avatar</h3><div style="display:flex;gap:10px;flex-wrap:wrap" id="avatarRow"></div>
+  <h3>Or upload a picture</h3><input type="file" id="avatarFile" accept="image/*"><div id="avatarPreview" style="margin-top:10px"></div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Record</h3><div id="recordEl"></div></div>
+  <button class="btn primary" id="saveProfile">SAVE PROFILE</button>
+</section>
+
+<!-- RESULT -->
+<section class="screen" id="s-result">
+  <h1 id="resultTitle">🏆 YOU WIN!</h1><p class="muted" id="resultSub"></p>
+  <div class="card" id="rewardCard" style="display:none"><h3 style="margin-top:0">Your reward</h3><p style="font-size:20px">🪙 <b id="rwCoins"></b> &nbsp; 💎 <b id="rwGems"></b></p><button class="btn primary" id="claimBtn">CLAIM REWARDS</button></div>
+  <button class="btn" id="againBtn"><b>↻ RACE AGAIN</b></button>
+  <button class="btn" id="resultMenuBtn"><b>← BACK TO MENU</b></button>
+</section>
+
+<!-- HUD + CONTROLS -->
+<div id="hud">
+  <div class="hudbox" id="timerBox">⏱ <b id="timerEl">0:00.0</b><br><span class="muted" style="color:#ccc">Progress</span><div class="bar" style="width:130px"><i id="progYou" style="background:#d4af37"></i></div><div class="bar" style="width:130px;margin-top:4px"><i id="progAI" style="background:#22d3ee"></i></div></div>
+  <div class="hudbox" id="posBox">1st / 2</div>
+  <div class="hudbox" id="speedBox"><div id="speedVal">0</div><div class="muted" style="color:#ccc">km/h</div><div class="muted" style="color:#ccc">NITRO</div><div class="bar" style="width:120px"><i id="nitroBar" style="background:#22d3ee"></i></div></div>
+  <div id="centerMsg"></div>
+  <div id="penaltyMsg">💥 BORDER HIT!<br>Stopped for <b id="penCount" style="font-size:28px">10</b>s</div>
+</div>
+<button class="iconbtn" id="exitRace">✕ Exit</button>
+<div class="controls" id="touchControls">
+  <div class="steer"><button class="cbtn" id="btnLeft">◀</button><button class="cbtn" id="btnRight">▶</button><button class="cbtn nitro" id="btnNitro">N₂O</button></div>
+  <div class="pedals"><button class="cbtn small" id="btnBrake">BRAKE<br>▼</button><button class="cbtn big" id="btnGas">PEDAL<br>▲</button></div>
+</div>
+
+<script>
+/* ================= CONFIG (edit all balance here) ================= */
+const CONFIG={
+ rewards:{Easy:{coins:4000,gems:40},Medium:{coins:6000,gems:60},Hard:{coins:40000,gems:400},Impossible:{coins:100000,gems:1000}},
+ difficulty:{Easy:{aiSpeed:.72,aiNitro:.15,mistake:.30,label:'AI is relaxed, makes mistakes'},Medium:{aiSpeed:.86,aiNitro:.35,mistake:.18,label:'A solid rival'},Hard:{aiSpeed:.97,aiNitro:.6,mistake:.08,label:'Fast, uses nitro often'},Impossible:{aiSpeed:1.06,aiNitro:.9,mistake:.02,label:'Near-perfect — bring a fully upgraded car'}},
+ upgradeBase:{speed:{base:800,label:'Speed',icon:'🚀'},engine:{base:1000,label:'Engine',icon:'⚙️'},headlights:{base:400,label:'Headlights',icon:'💡'},taillights:{base:400,label:'Tail Lights',icon:'🔴'}},
+ maxLevel:28, costGrowth:1.25, gemFromLevel:15
+};
+const CARS=[
+ {id:'f1',name:'Formula 1 Mercedes',tag:'Open-wheel precision • Silver Arrows',type:'f1',color:0xC0C0C0,stats:{speed:92,accel:95,handling:88,nitro:80},price:null},
+ {id:'fordgt',name:'Ford GT 2017',tag:'American supercar • twin-turbo V6',type:'gt',color:0x1D4ED8,stats:{speed:88,accel:84,handling:85,nitro:75},price:{coins:50000}},
+ {id:'mclaren',name:'McLaren Formula E Gen 3',tag:'All-electric racer • instant torque',type:'fe',color:0xF97316,stats:{speed:85,accel:92,handling:90,nitro:85},price:{coins:75000}},
+ {id:'jesko',name:'Koenigsegg Jesko',tag:'Swedish megacar • 1,600 hp',type:'hyper',color:0xE5E7EB,stats:{speed:98,accel:90,handling:82,nitro:78},price:{coins:250000}},
+ {id:'utopia',name:'Pagani Utopia',tag:'Italian art on wheels • V12',type:'hyper',color:0x7C2D12,stats:{speed:90,accel:86,handling:87,nitro:82},price:{coins:180000}},
+ {id:'chiron',name:'Bugatti Chiron',tag:'W16 quad-turbo flagship',type:'hyper',color:0x111827,stats:{speed:99,accel:93,handling:80,nitro:80},price:{coins:500000}},
+ {id:'sian',name:'Lamborghini Sián',tag:'Hybrid V12 • lightning bolt',type:'hyper',color:0x65A30D,stats:{speed:96,accel:91,handling:84,nitro:84},price:{coins:750000}},
+ {id:'sf90',name:'Ferrari SF90 Stradale',tag:'Plug-in hybrid prancing horse',type:'gt',color:0xDC2626,stats:{speed:94,accel:92,handling:86,nitro:81},price:{coins:900000}},
+ {id:'valkyrie',name:'Aston Martin Valkyrie',tag:'F1 car for the road • premium',type:'f1',color:0x065F46,stats:{speed:100,accel:96,handling:89,nitro:88},price:{gems:1200}},
+ {id:'phantom',name:'Rolls-Royce Phantom GT',tag:'Ultimate luxury grand tourer • premium',type:'gt',color:0x1F2937,stats:{speed:89,accel:85,handling:83,nitro:90},price:{gems:800}},
+ {id:'bentley',name:'Bentley Continental GT Speed',tag:'British luxury muscle',type:'gt',color:0x374151,stats:{speed:91,accel:87,handling:85,nitro:79},price:{coins:350000}},
+ {id:'gemera',name:'Koenigsegg Gemera',tag:'Four-seat mega-GT • the final boss car',type:'hyper',color:0x6D28D9,stats:{speed:100,accel:97,handling:90,nitro:92},price:{coins:2000000}},
+];
+const carById=id=>CARS.find(c=>c.id===id);
+
+/* ================= STORAGE ================= */
+const KEY='lrs_save_v1';
+let S;
+function defSave(){return{coins:20000,gems:150,selectedCar:null,owned:[],upgrades:{},custom:{},name:'Racer',avatar:'🏎️',avatarImg:null,difficulty:'Easy',muted:false,stats:{Easy:{w:0,l:0},Medium:{w:0,l:0},Hard:{w:0,l:0},Impossible:{w:0,l:0}}}}
+function load(){try{S=Object.assign(defSave(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=defSave()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){} refreshHeader()}
+load();
+function upg(carId){if(!S.upgrades[carId])S.upgrades[carId]={speed:1,engine:1,headlights:1,taillights:1};return S.upgrades[carId]}
+function cust(carId){if(!S.custom[carId]){const c=carById(carId);S.custom[carId]={body:'#'+c.color.toString(16).padStart(6,'0'),wheel:'#1a1a1a',rim:'Sport',tint:35}}return S.custom[carId]}
+function refreshHeader(){document.getElementById('coinsEl').textContent=S.coins.toLocaleString();document.getElementById('gemsEl').textContent=S.gems.toLocaleString();document.getElementById('diffPill').textContent='⚡ '+S.difficulty;document.querySelectorAll('.curDiff').forEach(e=>e.textContent=S.difficulty);const c=carById(S.selectedCar||'f1');document.querySelectorAll('.curCar').forEach(e=>e.textContent=c.name);const ml=document.getElementById('menuCarLine');if(ml)ml.textContent='Driving: '+c.name+' • '+S.difficulty;document.getElementById('menuName').textContent=S.name;const av=document.getElementById('menuAvatar');if(S.avatarImg){av.innerHTML='<img src="'+S.avatarImg+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">'}else av.textContent=S.avatar;document.getElementById('muteBtn').textContent=S.muted?'🔇 Muted':'🔊 Sound'}
+
+/* ================= AUDIO (WebAudio synth) ================= */
+let AC=null;function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function beep(f,d,type,g){if(S.muted)return;try{const a=ac(),o=a.createOscillator(),v=a.createGain();o.type=type||'sine';o.frequency.value=f;v.gain.setValueAtTime(g||.12,a.currentTime);v.gain.exponentialRampToValueAtTime(.001,a.currentTime+(d||.12));o.connect(v).connect(a.destination);o.start();o.stop(a.currentTime+(d||.12))}catch(e){}}
+function clickS(){beep(700,.06,'square',.05)} function crashS(){beep(90,.35,'sawtooth',.25)} function nitroS(){beep(1200,.3,'sawtooth',.08)} function cheerS(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle',.07),i*90))}
+document.getElementById('muteBtn').onclick=()=>{S.muted=!S.muted;save()};
+
+/* ================= THREE: SHOWCASE ================= */
+const wrap=document.getElementById('canvasWrap');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));wrap.appendChild(renderer.domElement);
+function sizeRenderer(){renderer.setSize(wrap.clientWidth,wrap.clientHeight)}
+const showScene=new THREE.Scene();showScene.background=new THREE.Color(0x0b0b10);showScene.fog=new THREE.Fog(0x0b0b10,18,40);
+const showCam=new THREE.PerspectiveCamera(45,1,.1,100);showCam.position.set(5.2,2.6,6.2);showCam.lookAt(0,.7,0);
+showScene.add(new THREE.AmbientLight(0xffffff,.55));const dl=new THREE.DirectionalLight(0xffe9a8,1.1);dl.position.set(5,8,4);showScene.add(dl);const pl=new THREE.PointLight(0xd4af37,1,20);pl.position.set(0,3,0);showScene.add(pl);
+const podium=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.4,.35,40),new THREE.MeshStandardMaterial({color:0x1c1c2a,metalness:.7,roughness:.3}));podium.position.y=.17;showScene.add(podium);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(3.15,.05,10,60),new THREE.MeshBasicMaterial({color:0xd4af37}));ring.rotation.x=Math.PI/2;ring.position.y=.36;showScene.add(ring);
+
+/* Low-poly car builder — swap this function for a GLTFLoader model later */
+function createCar(bodyColor,type,wheelColor,rim,tint,lightBoost){
+ const g=new THREE.Group();const body=new THREE.MeshStandardMaterial({color:bodyColor,metalness:.75,roughness:.28});
+ const glass=new THREE.MeshStandardMaterial({color:0x0a1622,metalness:.4,roughness:.1,transparent:true,opacity:1-((tint||35)/100)*.75});
+ const wm=new THREE.MeshStandardMaterial({color:wheelColor||0x1a1a1a,metalness:.6,roughness:.4});
+ const main=new THREE.Mesh(new THREE.BoxGeometry(1.9,.42,4.1),body);main.position.y=.48;g.add(main);
+ const nose=new THREE.Mesh(new THREE.BoxGeometry(1.7,.24,1),body);nose.position.set(0,.38,-2.4);g.add(nose);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.25,.42,1.7),glass);cabin.position.set(0,.86,.15);g.add(cabin);
+ if(type==='f1'||type==='fe'){const wing=new THREE.Mesh(new THREE.BoxGeometry(2.3,.08,.6),body);wing.position.set(0,1.02,1.95);g.add(wing);const fw=new THREE.Mesh(new THREE.BoxGeometry(2.3,.07,.5),body);fw.position.set(0,.22,-2.7);g.add(fw);const fin=new THREE.Mesh(new THREE.BoxGeometry(.08,.6,1.4),body);fin.position.set(0,.95,.9);g.add(fin)}
+ else{const spoiler=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,.45),body);spoiler.position.set(0,.92,2.0);g.add(spoiler)}
+ const wg=new THREE.CylinderGeometry(.38,.38,.3,rim==='Chunky'?10:18);
+ [[-.95,-1.35],[.95,-1.35],[-.95,1.35],[.95,1.35]].forEach(p=>{const w=new THREE.Mesh(wg,wm);w.rotation.z=Math.PI/2;w.position.set(p[0],.38,p[1]);w.name='wheel';g.add(w)});
+ const hl=new THREE.MeshBasicMaterial({color:0xfff6c9});const lb=1+(lightBoost||0)*.06;
+ [-.6,.6].forEach(x=>{const h=new THREE.Mesh(new THREE.BoxGeometry(.32,.1,.06),hl);h.position.set(x,.52,-2.92);g.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.06),new THREE.MeshBasicMaterial({color:0xff2222}));t.position.set(x,.55,2.06);g.add(t)});
+ const beam=new THREE.SpotLight(0xfff2b0,.6*lb,26,.5,.5);beam.position.set(0,.6,-2.8);g.add(beam);const bt=new THREE.Object3D();bt.position.set(0,.3,-14);g.add(bt);beam.target=bt;
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.22,1.3,10),new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:.85}));flame.rotation.x=-Math.PI/2;flame.position.set(0,.45,2.85);flame.visible=false;flame.name='flame';g.add(flame);
+ return g;
+}
+let showCar=null;
+function setShowCar(carId){if(showCar)showScene.remove(showCar);const c=carById(carId),cu=S.selectedCar?cust(carId):{body:'#'+c.color.toString(16).padStart(6,'0'),wheel:'#1a1a1a',rim:'Sport',tint:35};showCar=createCar(new THREE.Color(cu.body),c.type,new THREE.Color(cu.wheel||'#1a1a1a'),cu.rim,cu.tint,upg(carId).headlights);showCar.position.y=.35;showScene.add(showCar)}
+
+/* ================= SCREENS ================= */
+let current='splash';
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('s-'+id).classList.add('active');current=id;document.getElementById('canvasWrap').style.display=['splash','select','menu','custom'].includes(id)?'block':'none';window.scrollTo(0,0);sizeRenderer();refreshHeader()}
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{clickS();show('menu')});
+document.getElementById('startBtn').onclick=()=>{clickS();cheerS();if(S.selectedCar){setShowCar(S.selectedCar);show('menu')}else show('select')};
+
+/* Car selection */
+let selIdx=0;const starters=CARS.slice(0,5);
+function renderSelect(){const c=starters[selIdx];setShowCar(c.id);document.getElementById('selName').textContent=c.name;document.getElementById('selTag').textContent=c.tag;document.getElementById('selStats').innerHTML=['speed','accel','handling','nitro'].map(k=>'<div class="statrow"><span>'+k.toUpperCase()+'</span><div class="bar"><i style="width:'+c.stats[k]+'%"></i></div><b>'+c.stats[k]+'</b></div>').join('')}
+document.getElementById('prevCar').onclick=()=>{selIdx=(selIdx+4)%5;clickS();renderSelect()};
+document.getElementById('nextCar').onclick=()=>{selIdx=(selIdx+1)%5;clickS();renderSelect()};
+document.getElementById('confirmCar').onclick=()=>{const c=starters[selIdx];S.selectedCar=c.id;if(!S.owned.includes(c.id))S.owned.push(c.id);upg(c.id);cust(c.id);save();clickS();show('menu')};
+renderSelect();
+
+/* Menu nav */
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const go=b.dataset.go;clickS();if(go==='race')startRace(false);else if(go==='practice')startRace(true);else{show(go);if(go==='buy')renderShop();if(go==='garage')renderGarage();if(go==='level')renderDiff();if(go==='profile')renderProfile();if(go==='custom')renderCustom()}});
+
+/* Customize */
+const BODY=['#C0C0C0','#1D4ED8','#DC2626','#111827','#d4af37','#065F46','#7C3AED','#F97316','#EC4899','#E5E7EB','#65A30D','#0EA5E9'];
+const WHEELC=['#1a1a1a','#d4af37','#C0C0C0','#DC2626','#ffffff','#0EA5E9'];
+function renderCustom(){const cu=cust(S.selectedCar);
+ const mk=(el,cols,key)=>{document.getElementById(el).innerHTML='';cols.forEach(col=>{const d=document.createElement('button');d.className='swatch'+(cu[key]===col?' sel':'');d.style.background=col;d.onclick=()=>{cu[key]=col;save();setShowCar(S.selectedCar);renderCustom()};document.getElementById(el).appendChild(d)})};
+ mk('bodyColors',BODY,'body');mk('wheelColors',WHEELC,'wheel');
+ document.getElementById('rimBtns').innerHTML='';['Sport','Classic','Chunky'].forEach(r=>{const b=document.createElement('button');b.className='iconbtn'+(cu.rim===r?' diffbtn sel':'');b.textContent=r;b.onclick=()=>{cu.rim=r;save();setShowCar(S.selectedCar);renderCustom()};document.getElementById('rimBtns').appendChild(b)});
+ const tr=document.getElementById('tintRange');tr.value=cu.tint;document.getElementById('tintVal').textContent=cu.tint;tr.oninput=()=>{cu.tint=+tr.value;document.getElementById('tintVal').textContent=cu.tint;save();setShowCar(S.selectedCar)}}
+
+/* Buy shop */
+function renderShop(){const g=document.getElementById('shopGrid');g.innerHTML='';CARS.forEach(c=>{const owned=S.owned.includes(c.id);const card=document.createElement('div');card.className='card';
+ let price='FREE — starter pick',btn='';
+ if(c.price){price=c.price.coins?'🪙 '+c.price.coins.toLocaleString()+' coins':'💎 '+c.price.gems.toLocaleString()+' gems'}
+ if(owned)btn='<button class="btn primary" style="margin:6px 0 0">'+(S.selectedCar===c.id?'✓ CURRENT CAR':'SELECT')+'</button>';
+ else if(c.price)btn='<button class="btn primary" style="margin:6px 0 0">BUY — '+price+'</button>';else btn='<button class="btn primary" style="margin:6px 0 0">CLAIM IN CAR SELECT</button>';
+ card.innerHTML='<h3 style="margin:0 0 4px">'+c.name+'</h3><div class="muted">'+c.tag+'</div><div style="margin:8px 0">'+['speed','accel','handling','nitro'].map(k=>'<div class="statrow"><span>'+k+'</span><div class="bar"><i style="width:'+c.stats[k]+'%"></i></div><b>'+c.stats[k]+'</b></div>').join('')+'</div><div>'+(owned?'<span class="gold">✓ OWNED</span>':'🔒 '+price)+'</div>'+btn;
+ const b=card.querySelector('button');b.onclick=()=>{clickS();if(owned){S.selectedCar=c.id;save();setShowCar(c.id);renderShop()}else if(c.price){const cur=c.price.coins?'coins':'gems';const amt=c.price[cur];if(S[cur]>=amt){S[cur]-=amt;S.owned.push(c.id);S.selectedCar=c.id;upg(c.id);cust(c.id);save();setShowCar(c.id);renderShop()}else alert2('Not enough '+cur+' — win races to earn more!')}};
+ g.appendChild(card)})}
+function alert2(m){const c=document.getElementById('centerMsg');const old=current;show('menu');const d=document.createElement('div');d.className='card';d.style.borderColor='var(--gold)';d.innerHTML='⚠️ '+m;document.getElementById('s-menu').prepend(d);setTimeout(()=>d.remove(),2600)}
+
+/* Garage */
+function upCost(part,level){const raw=Math.round(CONFIG.upgradeBase[part].base*Math.pow(CONFIG.costGrowth,level));return level>=CONFIG.gemFromLevel?{gems:Math.max(5,Math.round(raw/100))}:{coins:raw}}
+function renderGarage(){const u=upg(S.selectedCar);const el=document.getElementById('upgradeList');el.innerHTML='';Object.keys(CONFIG.upgradeBase).forEach(p=>{const lvl=u[p];const maxed=lvl>=CONFIG.maxLevel;const cost=maxed?null:upCost(p,lvl);const card=document.createElement('div');card.className='card';card.style.margin='10px 0';
+ card.innerHTML='<div style="display:flex;justify-content:space-between"><b>'+CONFIG.upgradeBase[p].icon+' '+CONFIG.upgradeBase[p].label+'</b><span class="gold">Lv '+lvl+' / '+CONFIG.maxLevel+'</span></div><div class="bar" style="margin:10px 0"><i style="width:'+(lvl/CONFIG.maxLevel*100)+'%"></i></div>'+(maxed?'<div class="gold">MAX LEVEL</div>':'<button class="btn primary" style="margin:0">UPGRADE — '+(cost.coins?'🪙 '+cost.coins.toLocaleString()+' coins':'💎 '+cost.gems+' gems')+'</button>');
+ const b=card.querySelector('button');if(b)b.onclick=()=>{const cur=cost.coins?'coins':'gems';const amt=cost.coins||cost.gems;if(S[cur]>=amt){S[cur]-=amt;u[p]++;save();clickS();beep(900,.15,'triangle',.1);renderGarage();setShowCar(S.selectedCar)}else alert2('Not enough '+cur)};el.appendChild(card)})}
+
+/* Difficulty */
+function renderDiff(){const el=document.getElementById('diffList');el.innerHTML='';Object.keys(CONFIG.difficulty).forEach(d=>{const r=CONFIG.rewards[d];const b=document.createElement('button');b.className='btn diffbtn'+(S.difficulty===d?' sel':'');b.innerHTML='<b>'+d.toUpperCase()+'</b><small>'+CONFIG.difficulty[d].label+' • Win: 🪙 '+r.coins.toLocaleString()+' + 💎 '+r.gems+'</small>';b.onclick=()=>{S.difficulty=d;save();renderDiff()};el.appendChild(b)})}
+
+/* Profile */
+const AVATARS=['🏎️','👑','🦁','😎','🚀','🏆','🐆','💎'];
+function renderProfile(){document.getElementById('nameInput').value=S.name;const row=document.getElementById('avatarRow');row.innerHTML='';AVATARS.forEach(a=>{const d=document.createElement('button');d.className='avatar'+(S.avatar===a&&!S.avatarImg?' sel':'');d.textContent=a;d.onclick=()=>{S.avatar=a;S.avatarImg=null;save();renderProfile()};row.appendChild(d)});
+ document.getElementById('avatarPreview').innerHTML=S.avatarImg?'<img src="'+S.avatarImg+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">':'';
+ let tot={w:0,l:0};let html='';Object.keys(S.stats).forEach(d=>{tot.w+=S.stats[d].w;tot.l+=S.stats[d].l;html+='<div class="statrow"><span>'+d+'</span><span>🏆 '+S.stats[d].w+' wins</span><span>'+S.stats[d].l+' losses</span></div>'});
+ document.getElementById('recordEl').innerHTML='<p style="font-size:18px">Total: 🏆 <b>'+tot.w+'</b> wins • <b>'+tot.l+'</b> losses</p>'+html}
+document.getElementById('avatarFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.avatarImg=r.result;save();renderProfile()};r.readAsDataURL(f)};
+document.getElementById('saveProfile').onclick=()=>{S.name=document.getElementById('nameInput').value.trim()||'Racer';save();clickS();show('menu')};
+
+/* ================= RACE ================= */
+const raceScene=new THREE.Scene();raceScene.background=new THREE.Color(0x87b5d9);raceScene.fog=new THREE.Fog(0x87b5d9,60,220);
+const raceCam=new THREE.PerspectiveCamera(62,1,.1,400);
+raceScene.add(new THREE.AmbientLight(0xffffff,.65));const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(40,60,20);raceScene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x2f7a3d}));ground.rotation.x=-Math.PI/2;ground.position.y=-.05;raceScene.add(ground);
+const pts2D=[[0,-90],[55,-78],[85,-35],[70,15],[95,60],[45,95],[-10,80],[-55,100],[-90,55],[-70,5],[-95,-40],[-50,-75]];
+const curve=new THREE.CatmullRomCurve3(pts2D.map(p=>new THREE.Vector3(p[0],0,p[1])),true,'catmullrom',.6);
+const SAMPLES=400,trackLen=curve.getLength(),samples=[];
+for(let i=0;i<SAMPLES;i++)samples.push(curve.getPointAt(i/SAMPLES));
+/* road ribbon */
+(function(){const pos=[],idx=[],W=7;for(let i=0;i<=SAMPLES;i++){const t=i/SAMPLES,p=curve.getPointAt(t%1),tan=curve.getTangentAt(t%1),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();pos.push(p.x-n.x*W,0,p.z-n.z*W,p.x+n.x*W,0,p.z+n.z*W);if(i<SAMPLES){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();raceScene.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x2b2b33,roughness:.9})))})();
+/* borders + start line + spectators */
+const borderMatR=new THREE.MeshStandardMaterial({color:0xdc2626}),borderMatW=new THREE.MeshStandardMaterial({color:0xf8fafc});
+for(let i=0;i<SAMPLES;i+=4){const p=samples[i],tan=curve.getTangentAt(i/SAMPLES),n=new THREE.Vector3(-tan.z,0,tan.x);[-7.4,7.4].forEach(off=>{const b=new THREE.Mesh(new THREE.BoxGeometry(1.6,.5,1.6),(i/4)%2?borderMatR:borderMatW);b.position.set(p.x+n.x*off,.25,p.z+n.z*off);raceScene.add(b)})}
+(function(){const p=samples[0],tan=curve.getTangentAt(0),ang=Math.atan2(tan.x,tan.z);const line=new THREE.Mesh(new THREE.PlaneGeometry(14,.2),new THREE.MeshBasicMaterial({color:0xffffff}));for(let r=0;r<6;r++){const s=new THREE.Mesh(new THREE.PlaneGeometry(14,1),new THREE.MeshBasicMaterial({color:r%2?0x111111:0xffffff}));s.rotation.x=-Math.PI/2;s.rotation.z=-ang;s.position.set(p.x+tan.x*(r-2.5),.02,p.z+tan.z*(r-2.5));raceScene.add(s)}})();
+/* spectators: two colour groups, animated bobbing */
+const crowd=[];const crowdMats=[new THREE.MeshStandardMaterial({color:0xd4af37}),new THREE.MeshStandardMaterial({color:0x22d3ee})];
+for(let i=0;i<70;i++){const t=Math.random(),p=curve.getPointAt(t),tan=curve.getTangentAt(t),n=new THREE.Vector3(-tan.z,0,tan.x);const side=Math.random()<.5?-1:1;const grp=new THREE.Group();const mat=crowdMats[side<0?0:1];const bod=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,.85,8),mat);bod.position.y=.7;grp.add(bod);const head=new THREE.Mesh(new THREE.SphereGeometry(.2,10,10),new THREE.MeshStandardMaterial({color:0xf2c89b}));head.position.y=1.35;grp.add(head);grp.position.set(p.x+n.x*side*(9.5+Math.random()*2),0,p.z+n.z*side*(9.5+Math.random()*2));raceScene.add(grp);crowd.push({g:grp,ph:Math.random()*6})}
+/* obstacles, ramps, nitro pickups */
+const obstacles=[],ramps=[],pickups=[];
+function scatter(){obstacles.forEach(o=>raceScene.remove(o.mesh));ramps.forEach(o=>raceScene.remove(o.mesh));pickups.forEach(o=>raceScene.remove(o.mesh));obstacles.length=ramps.length=pickups.length=0;
+ for(let i=0;i<12;i++){const t=.06+Math.random()*.88,p=curve.getPointAt(t),tan=curve.getTangentAt(t),n=new THREE.Vector3(-tan.z,0,tan.x),off=(Math.random()*8-4);const m=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.1,1.6),new THREE.MeshStandardMaterial({color:0xf59e0b}));m.position.set(p.x+n.x*off,.55,p.z+n.z*off);raceScene.add(m);obstacles.push({mesh:m,cool:0})}
+ for(let i=0;i<4;i++){const t=.1+Math.random()*.8,p=curve.getPointAt(t),tan=curve.getTangentAt(t),ang=Math.atan2(tan.x,tan.z);const m=new THREE.Mesh(new THREE.BoxGeometry(6,.3,5),new THREE.MeshStandardMaterial({color:0x64748b}));m.position.copy(p);m.position.y=.4;m.rotation.y=ang;m.rotation.x=-.32;raceScene.add(m);ramps.push({mesh:m,pos:p.clone()})}
+ for(let i=0;i<14;i++){const t=Math.random(),p=curve.getPointAt(t);const m=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.25,16),new THREE.MeshBasicMaterial({color:0x22d3ee}));m.rotation.x=Math.PI/2;m.position.set(p.x,0.8,p.z);raceScene.add(m);pickups.push({mesh:m,taken:false})}}
+scatter();
+
+/* race state */
+let mode=null,player=null,aiCar=null,aiState=null,P=null;
+const keys={};const touch={gas:false,brake:false,left:false,right:false,nitro:false};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+function bindHold(id,key){const el=document.getElementById(id);const on=e=>{e.preventDefault();touch[key]=true;el.classList.add('held')};const off=e=>{touch[key]=false;el.classList.remove('held')};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off)}
+bindHold('btnGas','gas');bindHold('btnBrake','brake');bindHold('btnLeft','left');bindHold('btnRight','right');bindHold('btnNitro','nitro');
+
+function nearestIdx(pos,last){let best=last,bd=1e9;for(let k=-14;k<=14;k++){const i=(last+k+SAMPLES)%SAMPLES;const d=samples[i].distanceToSquared(pos);if(d<bd){bd=d;best=i}}return{idx:best,dist:Math.sqrt(bd)}}
+function perf(carId){const c=carById(carId),u=upg(carId);return{top:(26+c.stats.speed*.32)*(1+(u.speed-1)*.012),accel:(7+c.stats.accel*.11)*(1+(u.engine-1)*.014),handling:.9+c.stats.handling*.012}}
+function startRace(practice){
+ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+ document.getElementById('hud').classList.add('on');document.getElementById('touchControls').classList.add('on');document.getElementById('exitRace').style.display='block';
+ mode=practice?'practice':'race';scatter();
+ if(player)raceScene.remove(player);if(aiCar)raceScene.remove(aiCar);
+ const cu=cust(S.selectedCar),cd=carById(S.selectedCar);
+ player=createCar(new THREE.Color(cu.body),cd.type,new THREE.Color(cu.wheel),cu.rim,cu.tint,upg(S.selectedCar).headlights);raceScene.add(player);
+ const startP=curve.getPointAt(0),tan0=curve.getTangentAt(0),n0=new THREE.Vector3(-tan0.z,0,tan0.x);
+ player.position.set(startP.x+n0.x*-2.5,0,startP.z+n0.z*-2.5);
+ aiCar=null;aiState=null;
+ if(!practice){aiCar=createCar(0x0ea5e9,'hyper',0x111111,'Sport',40,3);aiCar.position.set(startP.x+n0.x*2.5,0,startP.z+n0.z*2.5);raceScene.add(aiCar);aiState={t:0,speed:0,slow:0,nitroCd:2}}
+ P={angle:Math.atan2(tan0.x,tan0.z),speed:0,vy:0,y:0,idx:0,prog:0,nitro:55,penalty:0,grace:0,time:0,count:3.99,go:false,finished:false,pf:perf(S.selectedCar)};
+ cheerS();
+}
+function endRaceToMenu(){mode=null;document.getElementById('hud').classList.remove('on');document.getElementById('touchControls').classList.remove('on');document.getElementById('exitRace').style.display='none';setShowCar(S.selectedCar||'f1');show('menu')}
+document.getElementById('exitRace').onclick=()=>{clickS();endRaceToMenu()};
+let pendingReward=null;
+function finishRace(won){if(P.finished)return;P.finished=true;const d=S.difficulty;document.getElementById('hud').classList.remove('on');document.getElementById('touchControls').classList.remove('on');document.getElementById('exitRace').style.display='none';
+ if(mode==='race'){if(won){S.stats[d].w++}else{S.stats[d].l++}save()}
+ document.getElementById('resultTitle').textContent=won?'🏆 YOU WIN!':'🏁 YOU LOSE';
+ document.getElementById('resultSub').textContent=won?'You crossed the finish line first on '+d+'. Time: '+fmtTime(P.time):'Your rival crossed first on '+d+'. Upgrade in the Garage and try again.';
+ pendingReward=won&&mode==='race'?CONFIG.rewards[d]:null;
+ document.getElementById('rewardCard').style.display=pendingReward?'block':'none';
+ if(pendingReward){document.getElementById('rwCoins').textContent=pendingReward.coins.toLocaleString();document.getElementById('rwGems').textContent=pendingReward.gems}
+ mode=null;show('result');if(won)cheerS()}
+document.getElementById('claimBtn').onclick=()=>{if(pendingReward){S.coins+=pendingReward.coins;S.gems+=pendingReward.gems;pendingReward=null;save();document.getElementById('rewardCard').style.display='none';beep(1046,.3,'triangle',.12)}};
+document.getElementById('againBtn').onclick=()=>{clickS();startRace(false)};
+document.getElementById('resultMenuBtn').onclick=()=>{clickS();setShowCar(S.selectedCar);show('menu')};
+function fmtTime(t){const m=Math.floor(t/60),s=t%60;return m+':'+s.toFixed(1).padStart(4,'0')}
+
+let lastT=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ if(mode){updateRace(dt,now/1000)}
+ else{if(showCar)showCar.rotation.y+=dt*.7;const w=wrap.clientWidth||300,h=wrap.clientHeight||300;showCam.aspect=w/h;showCam.updateProjectionMatrix();renderer.setSize(w,h);renderer.render(showScene,showCam)}
+ crowd.forEach((c,i)=>{c.g.position.y=Math.abs(Math.sin(now/300+c.ph))*.22});
+}
+function updateRace(dt,t){
+ /* countdown */
+ const cm=document.getElementById('centerMsg');
+ if(!P.go){P.count-=dt;const n=Math.ceil(P.count);cm.textContent=P.count>1?n:(P.count>0?'GO!':'');if(P.count<=0){P.go=true;setTimeout(()=>cm.textContent='',500)}}
+ const gas=keys['KeyW']||keys['ArrowUp']||touch.gas, brake=keys['KeyS']||keys['ArrowDown']||touch.brake, left=keys['KeyA']||keys['ArrowLeft']||touch.left, right=keys['KeyD']||keys['ArrowRight']||touch.right, nitroIn=keys['Space']||touch.nitro;
+ const pm=document.getElementById('penaltyMsg');
+ if(P.penalty>0){P.penalty-=dt;P.speed=0;pm.style.display='block';document.getElementById('penCount').textContent=Math.ceil(P.penalty);if(P.penalty<=0){pm.style.display='none';P.grace=2}}
+ else{
+  if(P.grace>0)P.grace-=dt;
+  const boosting=nitroIn&&P.nitro>1&&P.speed>1;if(boosting){P.nitro=Math.max(0,P.nitro-dt*32);player.getObjectByName('flame').visible=true;if(Math.random()<.06)nitroS()}else player.getObjectByName('flame').visible=false;
+  const top=P.pf.top*(boosting?1.45:1);
+  if(gas)P.speed+=P.pf.accel*(boosting?1.5:1)*dt;
+  if(brake){if(P.speed>0.4)P.speed-=22*dt;else P.speed=Math.max(-9,P.speed-7*dt)} /* brake to stop first, then reverse */
+  if(!gas&&!brake)P.speed-=P.speed*0.55*dt;
+  P.speed=Math.min(top,Math.max(-9,P.speed));
+  const steer=(left?1:0)-(right?1:0);
+  if(Math.abs(P.speed)>.2)P.angle+=steer*P.pf.handling*dt*Math.sign(P.speed)*Math.min(1,Math.abs(P.speed)/10);
+  /* ramps + jump physics */
+  let onRamp=false;ramps.forEach(r=>{if(r.pos.distanceTo(player.position)<3.2&&Math.abs(P.speed)>8)onRamp=true});
+  if(onRamp&&P.y<=0.01)P.vy=7.5;
+  P.vy-=20*dt;P.y=Math.max(0,P.y+P.vy*dt);
+  player.position.x+=Math.sin(P.angle)*P.speed*dt;player.position.z+=Math.cos(P.angle)*P.speed*dt;player.position.y=P.y;
+  player.rotation.y=P.angle+Math.PI;player.rotation.x=P.y>0?-.18:0;
+  player.children.forEach(c=>{if(c.name==='wheel')c.rotation.x+=P.speed*dt*2});
+  if(P.go)P.time+=dt;
+  /* track position / borders */
+  const nr=nearestIdx(player.position,P.idx);P.idx=nr.idx;P.prog=nr.idx/SAMPLES;
+  if(nr.dist>7.6&&P.grace<=0){P.penalty=10;P.speed=0;crashS();const c=samples[P.idx];player.position.x+=(c.x-player.position.x)*.45;player.position.z+=(c.z-player.position.z)*.45}
+  obstacles.forEach(o=>{if(o.cool>0){o.cool-=dt;o.mesh.visible=o.cool<=0}if(o.cool<=0&&o.mesh.position.distanceTo(player.position)<1.7){P.speed*=.3;o.cool=3;o.mesh.visible=false;crashS()}});
+  pickups.forEach(o=>{o.mesh.rotation.z+=dt*3;if(!o.taken&&o.mesh.position.distanceTo(player.position)<2){o.taken=true;o.mesh.visible=false;P.nitro=Math.min(100,P.nitro+30);beep(1320,.15,'sine',.1)}});
+ }
+ /* AI */
+ let aiProg=0;
+ if(aiCar&&P.go){const D=CONFIG.difficulty[S.difficulty];const ap=perf('chiron');
+  if(aiState.slow>0){aiState.slow-=dt;aiState.speed=Math.max(6,aiState.speed-20*dt)}
+  else{let target=ap.top*D.aiSpeed;aiState.nitroCd-=dt;if(aiState.nitroCd<=0){target*=1.35;if(aiState.nitroCd<-1.2)aiState.nitroCd=2+Math.random()*4/D.aiNitro}
+   aiState.speed+=(target-aiState.speed)*Math.min(1,dt*1.4);
+   if(Math.random()<D.mistake*dt*.7)aiState.slow=1+Math.random()*1.5}
+  aiState.t=(aiState.t+aiState.speed*dt/trackLen)%1;aiProg=aiState.t;
+  const p=curve.getPointAt(aiState.t),tan=curve.getTangentAt(aiState.t),n=new THREE.Vector3(-tan.z,0,tan.x),wob=Math.sin(aiState.t*220)*1.4;
+  aiCar.position.set(p.x+n.x*(2.2+wob*.2),0,p.z+n.z*(2.2+wob*.2));aiCar.rotation.y=Math.atan2(tan.x,tan.z)+Math.PI;
+ }
+ /* camera + HUD */
+ const back=new THREE.Vector3(Math.sin(P.angle),0,Math.cos(P.angle));
+ raceCam.position.lerp(new THREE.Vector3(player.position.x-back.x*10,4.6,player.position.z-back.z*10),.18);raceCam.lookAt(player.position.x,1,player.position.z);
+ raceCam.aspect=(innerWidth)/(innerHeight);raceCam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+ /* move canvas to fullscreen-ish during race */
+ renderer.domElement.style.position='fixed';renderer.domElement.style.inset='0';renderer.domElement.style.zIndex='1';
+ document.getElementById('speedVal').textContent=Math.round(Math.abs(P.speed)*3.6);
+ document.getElementById('nitroBar').style.width=P.nitro+'%';
+ document.getElementById('timerEl').textContent=fmtTime(P.time);
+ document.getElementById('progYou').style.width=(P.prog*100)+'%';document.getElementById('progAI').style.width=(aiProg*100)+'%';
+ document.getElementById('posBox').textContent=mode==='practice'?'PRACTICE':(P.prog>=aiProg?'1st / 2 🏆':'2nd / 2');
+ renderer.render(raceScene,raceCam);
+ /* finish: one full lap back near start after passing 92% */
+ if(mode==='race'&&P.go&&!P.finished){if(P.prog>.90)P.armed=true;if(P.armed&&P.prog<.06&&P.time>20)finishRace(true);else if(aiProg>.90)aiState.armed=true;if(aiState&&aiState.armed&&aiProg<.06&&P.time>20)finishRace(false)}
+ if(mode==='practice'&&P.prog>.9)P.armed=true;
+}
+/* restore canvas when leaving race */
+setInterval(()=>{if(!mode){renderer.domElement.style.position='';renderer.domElement.style.inset='';renderer.domElement.style.zIndex='';if(wrap&&!wrap.contains(renderer.domElement))wrap.appendChild(renderer.domElement)}else{if(document.body&&renderer.domElement.parentElement!==document.body){/* keep in wrap but fixed */}}},800);
+
+refreshHeader();setShowCar(S.selectedCar||'f1');sizeRenderer();
+addEventListener('resize',sizeRenderer);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
